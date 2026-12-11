@@ -46,7 +46,7 @@
     "test": "vitest",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "pnpm build:chrome && playwright test",
+    "test:e2e": "cross-env VITE_ADALAB_ALLOW_LOCALHOST=true pnpm build:chrome && playwright test",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\"",

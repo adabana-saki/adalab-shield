@@ -18,13 +18,20 @@ interface LocationLike {
 }
 
 /**
- * True when the build is a development build (vite dev / `--mode development`).
- * Falls back to false (secure default) when the flag is unavailable.
+ * True when localhost:5173 may act as adalab study:
+ * - the Vite dev server (`import.meta.env.DEV`), or
+ * - a build made with `VITE_ADALAB_ALLOW_LOCALHOST=true` (E2E only; never set
+ *   it for release builds).
+ * Falls back to false (secure default) when the flags are unavailable.
  */
 export function isDevBuild(): boolean {
   try {
-    const env = (import.meta as unknown as { env?: { DEV?: unknown } }).env;
-    return env?.DEV === true;
+    const env = (
+      import.meta as unknown as {
+        env?: { DEV?: unknown; VITE_ADALAB_ALLOW_LOCALHOST?: unknown };
+      }
+    ).env;
+    return env?.DEV === true || env?.VITE_ADALAB_ALLOW_LOCALHOST === 'true';
   } catch {
     return false;
   }
