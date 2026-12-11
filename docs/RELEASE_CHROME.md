@@ -6,7 +6,8 @@
 
 - Googleアカウント
 - 開発者登録料: $5（一回のみ）
-- ZIPファイル: `dist/chrome` フォルダ
+- ZIPファイル: `dist/chrome` フォルダ（`pnpm build:chrome` で生成。`VITE_ADALAB_ALLOW_LOCALHOST` は絶対に設定しないこと）
+- ストア掲載文: `docs/store-listings/<言語>/description.txt`
 
 ## 手順
 
@@ -21,14 +22,14 @@
 
 ```bash
 cd dist/chrome
-zip -r ../../adalab shield-chrome-v0.1.0.zip .
+zip -r ../../adalab-shield-chrome-v0.2.0.zip .
 cd ../..
 ```
 
 またはWindows PowerShellで：
 
 ```powershell
-Compress-Archive -Path dist\chrome\* -DestinationPath adalab shield-chrome-v0.1.0.zip
+Compress-Archive -Path dist\chrome\* -DestinationPath adalab-shield-chrome-v0.2.0.zip
 ```
 
 ### 3. 新しいアイテムを作成
