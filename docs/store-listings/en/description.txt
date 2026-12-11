@@ -1,45 +1,45 @@
-ShortShield - Block Short-Form Videos
+adalab shield - Block short videos and distracting sites, protect your focus
 
-Take back your time! ShortShield blocks short-form videos from popular platforms, helping you stay focused and productive.
+adalab shield blocks YouTube Shorts, TikTok, Instagram Reels and other "just one more" content before the page even loads. Pair it with the adalab focus pomodoro app and blocking turns on automatically during focus sessions and off during breaks.
 
-FEATURES
+■ FEATURES
 
-- Block YouTube Shorts, TikTok, and Instagram Reels
-- One-click toggle to enable/disable blocking
-- Whitelist specific channels or accounts you want to allow
-- View statistics on blocked content
-- No data collection - your privacy is respected
+• Short-video blocking
+  Block YouTube Shorts, TikTok and Instagram Reels. Allow specific channels or URLs with the allowlist.
 
-WHY SHORTSHIELD?
+• Social feed blocking
+  Stop only the feeds on X (Twitter), Facebook, LinkedIn, Reddit, Threads and more, while search, DMs and profiles keep working.
 
-Short-form videos are designed to keep you scrolling endlessly. ShortShield helps you:
+• Custom domain blocking
+  Add any site and block it at the network layer before it loads.
 
-- Focus on what matters
-- Reduce mindless scrolling
-- Reclaim hours of your day
+• adalab focus sync (optional)
+  Syncs with the pomodoro at study.adalabtech.com. Sites are blocked while you focus and unblocked during breaks. Start/stop the timer and complete tasks from the popup.
 
-PRIVACY FOCUSED
+• Focus tools
+  Focus Mode, Pomodoro timer, daily time limits per site, scheduled blocking, usage reports and streaks.
 
-- No data collection
-- No external servers
-- No tracking
-- 100% open source
+• Stop impulsive unblocking
+  Challenge Mode (solve a puzzle before unblocking) and Lockdown Mode (PIN-protected settings).
 
-LANGUAGES
+■ PRIVACY
 
-English, Japanese, Chinese (Simplified/Traditional), Korean, Spanish, Portuguese, German, French
+• No browsing history or personal data is collected or sent. Settings and stats stay in your browser.
+• No external servers. (Only when you press "Save to cloud" are your settings synced via your browser's built-in sync.)
+• Open source: https://github.com/adabana-saki/adalab-shield
 
-OPEN SOURCE
+■ WHY THESE PERMISSIONS
 
-ShortShield is open source! Check the code, report issues, or contribute:
-https://github.com/adalab/shortshield
+• Access to all sites: to detect short-video pages and domains you added, and show the block screen
+• declarativeNetRequest: to block requests to blocked sites before the page renders
+• storage: to keep settings and stats locally
+• alarms: for timers, time limits and schedules
+• notifications: to tell you when a timer ends or a limit is reached
+• activeTab: to act on the current tab from the popup
 
-PERMISSIONS
+■ LANGUAGES
+English, 日本語, 简体中文, 繁體中文, 한국어, Español, Português, Deutsch, Français
 
-- Storage: Save your settings locally
-- Tabs: Detect which website you're on
-- Host permissions: Run on YouTube, TikTok, Instagram
-
-SUPPORT
-
-Questions or issues? Open an issue on GitHub or check our documentation.
+■ SUPPORT
+Bugs & requests: https://github.com/adabana-saki/adalab-shield/issues
+Website: https://adalabtech.com/products/adalab-shield
