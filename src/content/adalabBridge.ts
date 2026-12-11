@@ -19,6 +19,7 @@ import type {
 } from '@/shared/types';
 import { STORAGE_KEYS } from '@/shared/constants';
 import { createLogger } from '@/shared/utils/logger';
+import { isAdalabLocation } from '@/shared/utils/adalabOrigin';
 
 const logger = createLogger('adalab-bridge');
 
@@ -61,17 +62,10 @@ const MAX_TASK_TITLE_LENGTH = 200;
 
 /**
  * Check whether this page is the adalab study web app.
- * localhost is only trusted on the Vite dev port to avoid arbitrary local
- * sites driving the blocking state.
+ * localhost:5173 is trusted only in development builds.
  */
 function isAdalabHost(): boolean {
-  const { hostname, port } = window.location;
-  if (hostname === 'study.adalabtech.com') {
-    return true;
-  }
-  return (
-    (hostname === 'localhost' || hostname === '127.0.0.1') && port === '5173'
-  );
+  return isAdalabLocation(window.location);
 }
 
 interface BridgeEventData {

@@ -4,6 +4,7 @@
  */
 
 import browser from 'webextension-polyfill';
+import { isAdalabUrl } from '@/shared/utils/adalabOrigin';
 import type {
   Message,
   MessageResponse,
@@ -816,7 +817,7 @@ async function handlePremiumCheckFeature(
  */
 async function handleMessage(
   message: Message,
-  _sender: browser.Runtime.MessageSender
+  sender: browser.Runtime.MessageSender
 ): Promise<MessageResponse> {
   logger.debug('Handling message', { type: message.type });
 
@@ -882,6 +883,12 @@ async function handleMessage(
       return handlePomodoroGetState();
 
     case 'ADALAB_SYNC':
+      // Defense in depth: only the adalab study page's content script may
+      // mirror its timer into the blocking state.
+      if (!isAdalabUrl(sender.tab?.url ?? sender.url)) {
+        logger.warn('Rejected ADALAB_SYNC from non-adalab page');
+        return { success: false, error: 'Invalid sender origin' };
+      }
       if (isMessageType(message, 'ADALAB_SYNC')) {
         return handleAdalabSync(message);
       }
