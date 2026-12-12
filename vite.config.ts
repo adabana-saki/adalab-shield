@@ -21,7 +21,8 @@ type CrxManifest = chrome.runtime.ManifestV3;
  * Firefox uses a separate manifest due to browser-specific requirements
  */
 function loadManifest(): CrxManifest {
-  const manifestFile = browser === 'firefox' ? 'manifest.firefox.json' : 'manifest.json';
+  const manifestFile =
+    browser === 'firefox' ? 'manifest.firefox.json' : 'manifest.json';
   const manifestPath = resolve(__dirname, manifestFile);
 
   if (!existsSync(manifestPath)) {
@@ -33,6 +34,27 @@ function loadManifest(): CrxManifest {
 }
 
 const manifest = loadManifest();
+
+/**
+ * Output directory. Release builds always go to dist/<browser>; the E2E
+ * build (which trusts localhost as adalab study) must use a separate
+ * directory via EXT_OUT_DIR so it can never be zipped by mistake.
+ */
+const defaultOutDir = `dist/${browser}`;
+const outDir =
+  process.env.EXT_OUT_DIR !== undefined && process.env.EXT_OUT_DIR !== ''
+    ? process.env.EXT_OUT_DIR
+    : defaultOutDir;
+
+if (
+  process.env.VITE_ADALAB_ALLOW_LOCALHOST === 'true' &&
+  resolve(__dirname, outDir) === resolve(__dirname, defaultOutDir)
+) {
+  throw new Error(
+    `VITE_ADALAB_ALLOW_LOCALHOST=true must not build into ${defaultOutDir} ` +
+      '(release output). Set EXT_OUT_DIR, e.g. dist/chrome-e2e.'
+  );
+}
 
 export default defineConfig({
   base: './',
@@ -54,7 +76,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: `dist/${browser}`,
+    outDir,
     emptyOutDir: true,
     sourcemap: process.env.NODE_ENV === 'development',
     rollupOptions: {

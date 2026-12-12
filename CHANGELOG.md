@@ -35,6 +35,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Content Security Policy compliance
 - Message sender validation
 
+## [0.2.1] - 2026-12-13
+
+### Changed
+
+- Removed the unused `activeTab` permission from the Chrome/Edge manifest
+- Unlock (Commitment Lock) dialogs on the block page are now translated into all 9 languages
+- E2E builds now go to `dist/chrome-e2e` so they can never be packaged as a release
+- Privacy policy rewritten to match the current permissions and data handling (time tracking, `storage.sync`, adalab study integration)
+- Store listings: the social media option blocks the whole site (the text previously said only feeds were blocked)
+
+### Security
+
+- The network block page only returns to the original URL if it is an http(s) URL matching one of the extension's own block rules
+
 ## [0.1.0] - 2025-12-14
 
 ### Added - Core Blocking

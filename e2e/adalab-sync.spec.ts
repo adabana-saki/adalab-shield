@@ -1,6 +1,7 @@
 /**
  * adalab study integration E2E
- * Loads the built extension (dist/chrome) in Chromium and verifies:
+ * Loads the E2E build (dist/chrome-e2e, see playwright.config.ts) in
+ * Chromium and verifies:
  *  - timer sync (work / break / idle) is mirrored into the pomodoro state
  *  - popup remote-control commands round-trip through the content bridge
  *  - declarativeNetRequest blocks custom domains before the page loads
@@ -16,7 +17,9 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 
-const EXT_PATH = path.resolve(process.cwd(), 'dist', 'chrome');
+const EXT_PATH =
+  process.env.E2E_EXTENSION_DIR ??
+  path.resolve(process.cwd(), 'dist', 'chrome-e2e');
 const APP_PORT = 5173; // the only localhost port the bridge trusts
 
 /** Minimal stand-in for the adalab study app (answers remote commands) */

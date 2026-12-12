@@ -1,7 +1,7 @@
 {
   "name": "adalab-shield",
   "displayName": "adalab shield",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Site & short-form video blocker that guards your focus. Syncs with the adalab study pomodoro: block during focus, unblock during breaks.",
   "type": "module",
   "private": true,
@@ -46,7 +46,8 @@
     "test": "vitest",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "cross-env VITE_ADALAB_ALLOW_LOCALHOST=true pnpm build:chrome && playwright test",
+    "build:chrome-e2e": "cross-env BROWSER=chrome VITE_ADALAB_ALLOW_LOCALHOST=true EXT_OUT_DIR=dist/chrome-e2e vite build",
+    "test:e2e": "pnpm build:chrome-e2e && playwright test",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\"",
