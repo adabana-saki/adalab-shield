@@ -2876,5 +2876,167 @@
   "focusStreakGreat": {
     "message": "保持得很好。🌿",
     "description": "Gentle focus streak"
+  },
+  "unlockConfirmTitle": {
+    "message": "确定要解除锁定吗？",
+    "description": "Commitment Lock unlock modal: first step heading"
+  },
+  "unlockConfirmDescription": {
+    "message": "已启用 $LEVEL$ 级保护。完成所有步骤后才能解除。",
+    "description": "Commitment Lock unlock modal: protection level notice",
+    "placeholders": {
+      "level": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "unlockGoBack": {
+    "message": "返回",
+    "description": "Commitment Lock unlock modal: go back button"
+  },
+  "unlockContinue": {
+    "message": "继续",
+    "description": "Commitment Lock unlock modal: continue button"
+  },
+  "unlockPleaseWait": {
+    "message": "请稍候…",
+    "description": "Commitment Lock unlock modal: waiting step text"
+  },
+  "unlockIntentionTitle": {
+    "message": "为什么需要解除锁定？",
+    "description": "Commitment Lock unlock modal: intention step heading"
+  },
+  "unlockIntentionDescription": {
+    "message": "请说明解除锁定的理由（至少 $MIN$ 个字符）。",
+    "description": "Commitment Lock unlock modal: intention step instructions",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionPlaceholder": {
+    "message": "请输入解除锁定的理由…",
+    "description": "Commitment Lock unlock modal: intention input placeholder"
+  },
+  "unlockCharCount": {
+    "message": "$COUNT$ / $MIN$ 个字符",
+    "description": "Commitment Lock unlock modal: intention character counter",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      },
+      "min": {
+        "content": "$2",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionTooShort": {
+    "message": "理由至少需要 $MIN$ 个字符",
+    "description": "Commitment Lock unlock modal: intention too short error",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionFailed": {
+    "message": "提交理由失败",
+    "description": "Commitment Lock unlock modal: intention submit error"
+  },
+  "unlockChallengeProgress": {
+    "message": "挑战 $CURRENT$ / $TOTAL$",
+    "description": "Commitment Lock unlock modal: challenge progress",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "unlockAnswerPlaceholder": {
+    "message": "请输入答案…",
+    "description": "Commitment Lock unlock modal: answer input placeholder"
+  },
+  "unlockSubmit": {
+    "message": "提交",
+    "description": "Commitment Lock unlock modal: submit button"
+  },
+  "unlockEnterAnswer": {
+    "message": "请输入答案",
+    "description": "Commitment Lock unlock modal: empty answer error"
+  },
+  "unlockWrongAnswerReset": {
+    "message": "回答错误！进度已重置。",
+    "description": "Commitment Lock unlock modal: wrong answer, progress reset"
+  },
+  "unlockWrongAnswerRetry": {
+    "message": "回答错误，请重试。",
+    "description": "Commitment Lock unlock modal: wrong answer, retry"
+  },
+  "unlockSubmitAnswerFailed": {
+    "message": "提交答案失败",
+    "description": "Commitment Lock unlock modal: answer submit error"
+  },
+  "unlockChallengeLoadFailed": {
+    "message": "加载挑战失败",
+    "description": "Commitment Lock unlock modal: challenge load error"
+  },
+  "unlockAllStepsCompleted": {
+    "message": "所有步骤已完成！",
+    "description": "Commitment Lock unlock modal: final step heading"
+  },
+  "unlockFinalConfirm": {
+    "message": "确定要继续解除锁定吗？",
+    "description": "Commitment Lock unlock modal: final confirmation question"
+  },
+  "unlockNow": {
+    "message": "立即解除",
+    "description": "Commitment Lock unlock modal: unlock button"
+  },
+  "unlockConfirmFailed": {
+    "message": "确认解除失败",
+    "description": "Commitment Lock unlock modal: confirm error"
+  },
+  "unlockSuccessTitle": {
+    "message": "已成功解除！",
+    "description": "Commitment Lock unlock modal: success heading"
+  },
+  "unlockCooldownStarted": {
+    "message": "冷却期已开始。",
+    "description": "Commitment Lock unlock modal: cooldown notice"
+  },
+  "unlockNotAllowedTitle": {
+    "message": "无法解除",
+    "description": "Commitment Lock error modal heading"
+  },
+  "unlockNotAllowed": {
+    "message": "当前无法解除",
+    "description": "Commitment Lock error: unlock not allowed (fallback message)"
+  },
+  "unlockClose": {
+    "message": "关闭",
+    "description": "Commitment Lock error modal: close button"
+  },
+  "unlockStartFailed": {
+    "message": "无法开始解除",
+    "description": "Commitment Lock error: could not start unlock"
+  },
+  "unlockCheckFailed": {
+    "message": "无法检查解除状态",
+    "description": "Commitment Lock error: could not check unlock status"
+  },
+  "unlockSettingsLoadFailed": {
+    "message": "无法加载设置",
+    "description": "Commitment Lock error: could not load settings"
   }
 }

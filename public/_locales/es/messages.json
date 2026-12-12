@@ -2876,5 +2876,167 @@
   "focusStreakGreat": {
     "message": "Bonita constancia. 🌿",
     "description": "Gentle focus streak"
+  },
+  "unlockConfirmTitle": {
+    "message": "¿Seguro que quieres desbloquear?",
+    "description": "Commitment Lock unlock modal: first step heading"
+  },
+  "unlockConfirmDescription": {
+    "message": "La protección de nivel $LEVEL$ está activa. Completa todos los pasos para desbloquear.",
+    "description": "Commitment Lock unlock modal: protection level notice",
+    "placeholders": {
+      "level": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "unlockGoBack": {
+    "message": "Volver",
+    "description": "Commitment Lock unlock modal: go back button"
+  },
+  "unlockContinue": {
+    "message": "Continuar",
+    "description": "Commitment Lock unlock modal: continue button"
+  },
+  "unlockPleaseWait": {
+    "message": "Espera un momento...",
+    "description": "Commitment Lock unlock modal: waiting step text"
+  },
+  "unlockIntentionTitle": {
+    "message": "¿Por qué necesitas desbloquear?",
+    "description": "Commitment Lock unlock modal: intention step heading"
+  },
+  "unlockIntentionDescription": {
+    "message": "Explica por qué quieres desbloquear. Mínimo $MIN$ caracteres.",
+    "description": "Commitment Lock unlock modal: intention step instructions",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionPlaceholder": {
+    "message": "Explica tu motivo para desbloquear...",
+    "description": "Commitment Lock unlock modal: intention input placeholder"
+  },
+  "unlockCharCount": {
+    "message": "$COUNT$ / $MIN$ caracteres",
+    "description": "Commitment Lock unlock modal: intention character counter",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      },
+      "min": {
+        "content": "$2",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionTooShort": {
+    "message": "El motivo debe tener al menos $MIN$ caracteres",
+    "description": "Commitment Lock unlock modal: intention too short error",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionFailed": {
+    "message": "No se pudo enviar el motivo",
+    "description": "Commitment Lock unlock modal: intention submit error"
+  },
+  "unlockChallengeProgress": {
+    "message": "Desafío $CURRENT$ de $TOTAL$",
+    "description": "Commitment Lock unlock modal: challenge progress",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "unlockAnswerPlaceholder": {
+    "message": "Escribe tu respuesta...",
+    "description": "Commitment Lock unlock modal: answer input placeholder"
+  },
+  "unlockSubmit": {
+    "message": "Enviar",
+    "description": "Commitment Lock unlock modal: submit button"
+  },
+  "unlockEnterAnswer": {
+    "message": "Escribe una respuesta",
+    "description": "Commitment Lock unlock modal: empty answer error"
+  },
+  "unlockWrongAnswerReset": {
+    "message": "¡Respuesta incorrecta! Progreso reiniciado.",
+    "description": "Commitment Lock unlock modal: wrong answer, progress reset"
+  },
+  "unlockWrongAnswerRetry": {
+    "message": "Respuesta incorrecta. Inténtalo de nuevo.",
+    "description": "Commitment Lock unlock modal: wrong answer, retry"
+  },
+  "unlockSubmitAnswerFailed": {
+    "message": "No se pudo enviar la respuesta",
+    "description": "Commitment Lock unlock modal: answer submit error"
+  },
+  "unlockChallengeLoadFailed": {
+    "message": "No se pudo cargar el desafío",
+    "description": "Commitment Lock unlock modal: challenge load error"
+  },
+  "unlockAllStepsCompleted": {
+    "message": "¡Todos los pasos completados!",
+    "description": "Commitment Lock unlock modal: final step heading"
+  },
+  "unlockFinalConfirm": {
+    "message": "¿Seguro que quieres continuar con el desbloqueo?",
+    "description": "Commitment Lock unlock modal: final confirmation question"
+  },
+  "unlockNow": {
+    "message": "Desbloquear ahora",
+    "description": "Commitment Lock unlock modal: unlock button"
+  },
+  "unlockConfirmFailed": {
+    "message": "No se pudo confirmar el desbloqueo",
+    "description": "Commitment Lock unlock modal: confirm error"
+  },
+  "unlockSuccessTitle": {
+    "message": "¡Desbloqueado correctamente!",
+    "description": "Commitment Lock unlock modal: success heading"
+  },
+  "unlockCooldownStarted": {
+    "message": "Ha comenzado el periodo de espera.",
+    "description": "Commitment Lock unlock modal: cooldown notice"
+  },
+  "unlockNotAllowedTitle": {
+    "message": "Desbloqueo no permitido",
+    "description": "Commitment Lock error modal heading"
+  },
+  "unlockNotAllowed": {
+    "message": "No se permite desbloquear",
+    "description": "Commitment Lock error: unlock not allowed (fallback message)"
+  },
+  "unlockClose": {
+    "message": "Cerrar",
+    "description": "Commitment Lock error modal: close button"
+  },
+  "unlockStartFailed": {
+    "message": "No se pudo iniciar el desbloqueo",
+    "description": "Commitment Lock error: could not start unlock"
+  },
+  "unlockCheckFailed": {
+    "message": "No se pudo comprobar el estado del desbloqueo",
+    "description": "Commitment Lock error: could not check unlock status"
+  },
+  "unlockSettingsLoadFailed": {
+    "message": "No se pudo cargar la configuración",
+    "description": "Commitment Lock error: could not load settings"
   }
 }

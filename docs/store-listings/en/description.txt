@@ -7,8 +7,8 @@ adalab shield blocks YouTube Shorts, TikTok, Instagram Reels and other "just one
 • Short-video blocking
   Block YouTube Shorts, TikTok and Instagram Reels. Allow specific channels or URLs with the allowlist.
 
-• Social feed blocking
-  Stop only the feeds on X (Twitter), Facebook, LinkedIn, Reddit, Threads and more, while search, DMs and profiles keep working.
+• Social media blocking
+  Block X (Twitter), Facebook, LinkedIn, Reddit, Threads and more. When enabled, the whole site is blocked (including search, DMs and profiles), so you aren't pulled back in.
 
 • Custom domain blocking
   Add any site and block it at the network layer before it loads.
@@ -26,6 +26,7 @@ adalab shield blocks YouTube Shorts, TikTok, Instagram Reels and other "just one
 
 • No browsing history or personal data is collected or sent. Settings and stats stay in your browser.
 • No external servers. (Only when you press "Save to cloud" are your settings synced via your browser's built-in sync.)
+• With adalab focus sync on, only your block counts are passed to the study.adalabtech.com page open in your browser.
 • Open source: https://github.com/adabana-saki/adalab-shield
 
 ■ WHY THESE PERMISSIONS
@@ -35,7 +36,6 @@ adalab shield blocks YouTube Shorts, TikTok, Instagram Reels and other "just one
 • storage: to keep settings and stats locally
 • alarms: for timers, time limits and schedules
 • notifications: to tell you when a timer ends or a limit is reached
-• activeTab: to act on the current tab from the popup
 
 ■ LANGUAGES
 English, 日本語, 简体中文, 繁體中文, 한국어, Español, Português, Deutsch, Français

@@ -2876,5 +2876,167 @@
   "focusStreakGreat": {
     "message": "素敵な継続です。🌿",
     "description": "Gentle focus streak"
+  },
+  "unlockConfirmTitle": {
+    "message": "本当に解除しますか？",
+    "description": "Commitment Lock unlock modal: first step heading"
+  },
+  "unlockConfirmDescription": {
+    "message": "レベル $LEVEL$ の保護が有効です。解除するにはすべてのステップを完了してください。",
+    "description": "Commitment Lock unlock modal: protection level notice",
+    "placeholders": {
+      "level": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "unlockGoBack": {
+    "message": "戻る",
+    "description": "Commitment Lock unlock modal: go back button"
+  },
+  "unlockContinue": {
+    "message": "続ける",
+    "description": "Commitment Lock unlock modal: continue button"
+  },
+  "unlockPleaseWait": {
+    "message": "しばらくお待ちください…",
+    "description": "Commitment Lock unlock modal: waiting step text"
+  },
+  "unlockIntentionTitle": {
+    "message": "なぜ解除が必要ですか？",
+    "description": "Commitment Lock unlock modal: intention step heading"
+  },
+  "unlockIntentionDescription": {
+    "message": "解除する理由を入力してください（$MIN$ 文字以上）。",
+    "description": "Commitment Lock unlock modal: intention step instructions",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionPlaceholder": {
+    "message": "解除する理由を入力…",
+    "description": "Commitment Lock unlock modal: intention input placeholder"
+  },
+  "unlockCharCount": {
+    "message": "$COUNT$ / $MIN$ 文字",
+    "description": "Commitment Lock unlock modal: intention character counter",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      },
+      "min": {
+        "content": "$2",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionTooShort": {
+    "message": "理由は $MIN$ 文字以上で入力してください",
+    "description": "Commitment Lock unlock modal: intention too short error",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "unlockIntentionFailed": {
+    "message": "理由を送信できませんでした",
+    "description": "Commitment Lock unlock modal: intention submit error"
+  },
+  "unlockChallengeProgress": {
+    "message": "チャレンジ $CURRENT$ / $TOTAL$",
+    "description": "Commitment Lock unlock modal: challenge progress",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "unlockAnswerPlaceholder": {
+    "message": "答えを入力…",
+    "description": "Commitment Lock unlock modal: answer input placeholder"
+  },
+  "unlockSubmit": {
+    "message": "送信",
+    "description": "Commitment Lock unlock modal: submit button"
+  },
+  "unlockEnterAnswer": {
+    "message": "答えを入力してください",
+    "description": "Commitment Lock unlock modal: empty answer error"
+  },
+  "unlockWrongAnswerReset": {
+    "message": "不正解です。進行状況がリセットされました。",
+    "description": "Commitment Lock unlock modal: wrong answer, progress reset"
+  },
+  "unlockWrongAnswerRetry": {
+    "message": "不正解です。もう一度お試しください。",
+    "description": "Commitment Lock unlock modal: wrong answer, retry"
+  },
+  "unlockSubmitAnswerFailed": {
+    "message": "答えを送信できませんでした",
+    "description": "Commitment Lock unlock modal: answer submit error"
+  },
+  "unlockChallengeLoadFailed": {
+    "message": "チャレンジを読み込めませんでした",
+    "description": "Commitment Lock unlock modal: challenge load error"
+  },
+  "unlockAllStepsCompleted": {
+    "message": "すべてのステップが完了しました！",
+    "description": "Commitment Lock unlock modal: final step heading"
+  },
+  "unlockFinalConfirm": {
+    "message": "本当に解除を実行しますか？",
+    "description": "Commitment Lock unlock modal: final confirmation question"
+  },
+  "unlockNow": {
+    "message": "今すぐ解除",
+    "description": "Commitment Lock unlock modal: unlock button"
+  },
+  "unlockConfirmFailed": {
+    "message": "解除を確定できませんでした",
+    "description": "Commitment Lock unlock modal: confirm error"
+  },
+  "unlockSuccessTitle": {
+    "message": "解除しました！",
+    "description": "Commitment Lock unlock modal: success heading"
+  },
+  "unlockCooldownStarted": {
+    "message": "クールダウン期間が始まりました。",
+    "description": "Commitment Lock unlock modal: cooldown notice"
+  },
+  "unlockNotAllowedTitle": {
+    "message": "解除できません",
+    "description": "Commitment Lock error modal heading"
+  },
+  "unlockNotAllowed": {
+    "message": "現在は解除できません",
+    "description": "Commitment Lock error: unlock not allowed (fallback message)"
+  },
+  "unlockClose": {
+    "message": "閉じる",
+    "description": "Commitment Lock error modal: close button"
+  },
+  "unlockStartFailed": {
+    "message": "解除を開始できませんでした",
+    "description": "Commitment Lock error: could not start unlock"
+  },
+  "unlockCheckFailed": {
+    "message": "解除できるか確認できませんでした",
+    "description": "Commitment Lock error: could not check unlock status"
+  },
+  "unlockSettingsLoadFailed": {
+    "message": "設定を読み込めませんでした",
+    "description": "Commitment Lock error: could not load settings"
   }
 }
