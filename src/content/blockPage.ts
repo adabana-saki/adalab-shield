@@ -12,15 +12,31 @@ import type {
 import { STORAGE_KEYS } from '@/shared/constants';
 
 /**
- * i18n helper with English fallback
+ * i18n helper with English fallback.
+ * `substitutions` fill the message's placeholders ($1, $2, ...); the same
+ * positional markers are used in the English fallback.
  */
-function t(key: string, fallback: string): string {
+function t(
+  key: string,
+  fallback: string,
+  substitutions: readonly (string | number)[] = []
+): string {
+  const subs = substitutions.map(String);
   try {
-    const m = browser.i18n.getMessage(key);
-    return m !== '' ? m : fallback;
+    const m =
+      subs.length > 0
+        ? browser.i18n.getMessage(key, subs)
+        : browser.i18n.getMessage(key);
+    if (m !== '') {
+      return m;
+    }
   } catch {
-    return fallback;
+    // i18n unavailable: use the fallback below
   }
+  return fallback.replace(/\$(\d)/g, (match, n: string) => {
+    const value = subs[Number(n) - 1];
+    return value ?? match;
+  });
 }
 
 interface AdalabMetaLike {
@@ -191,7 +207,8 @@ export function createBlockPageOverlay(
     margin: 0 0 12px 0;
     color: ${textColor};
   `;
-  title.textContent = settings.title || 'Content Blocked';
+  title.textContent =
+    settings.title || t('blockPageDefaultTitle', 'Content Blocked');
   contentDiv.appendChild(title);
 
   // Create main message
@@ -265,7 +282,7 @@ export function createBlockPageOverlay(
       cursor: pointer;
       transition: all 0.2s ease;
     `;
-    bypassBtn.textContent = 'Bypass for 5 minutes';
+    bypassBtn.textContent = t('blockPageBypassButton', 'Bypass for 5 minutes');
     bypassBtn.onmouseover = () => {
       bypassBtn.style.background = primaryColor;
       bypassBtn.style.color = '#ffffff';
@@ -489,7 +506,8 @@ async function showCommitmentLockFlow(
     ) {
       showUnlockError(
         overlay,
-        checkResponse.data?.message ?? 'Unlock not allowed',
+        checkResponse.data?.message ??
+          t('unlockNotAllowed', 'Unlock not allowed'),
         primaryColor,
         isDark
       );
@@ -499,7 +517,7 @@ async function showCommitmentLockFlow(
     console.error('Failed to check unlock:', err);
     showUnlockError(
       overlay,
-      'Failed to check unlock status',
+      t('unlockCheckFailed', 'Failed to check unlock status'),
       primaryColor,
       isDark
     );
@@ -517,7 +535,12 @@ async function showCommitmentLockFlow(
     settingsResponse.success !== true ||
     settingsResponse.data === undefined
   ) {
-    showUnlockError(overlay, 'Failed to load settings', primaryColor, isDark);
+    showUnlockError(
+      overlay,
+      t('unlockSettingsLoadFailed', 'Failed to load settings'),
+      primaryColor,
+      isDark
+    );
     return;
   }
 
@@ -563,9 +586,9 @@ function showInitialStep(
   modal.innerHTML = `
     <div style="text-align: center;">
       <div style="font-size: 48px; margin-bottom: 16px;">🔐</div>
-      <h2 style="margin: 0 0 12px 0; font-size: 22px; color: ${textColor};">Are you sure you want to unlock?</h2>
+      <h2 style="margin: 0 0 12px 0; font-size: 22px; color: ${textColor};">${t('unlockConfirmTitle', 'Are you sure you want to unlock?')}</h2>
       <p style="margin: 0 0 24px 0; font-size: 14px; color: ${textSecondary};">
-        Level ${settings.level} protection is active. Complete all steps to unlock.
+        ${t('unlockConfirmDescription', 'Level $1 protection is active. Complete all steps to unlock.', [settings.level])}
       </p>
       <div style="display: flex; gap: 12px; justify-content: center;">
         <button id="unlock-cancel" style="
@@ -577,7 +600,7 @@ function showInitialStep(
           border: 1px solid ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)'};
           border-radius: 8px;
           cursor: pointer;
-        ">Go Back</button>
+        ">${t('unlockGoBack', 'Go Back')}</button>
         <button id="unlock-start" style="
           padding: 10px 24px;
           font-size: 14px;
@@ -587,7 +610,7 @@ function showInitialStep(
           border: none;
           border-radius: 8px;
           cursor: pointer;
-        ">Continue</button>
+        ">${t('unlockContinue', 'Continue')}</button>
       </div>
     </div>
   `;
@@ -618,7 +641,7 @@ function showInitialStep(
         } else {
           showUnlockError(
             overlay,
-            'Failed to start unlock',
+            t('unlockStartFailed', 'Failed to start unlock'),
             primaryColor,
             isDark
           );
@@ -628,7 +651,7 @@ function showInitialStep(
         console.error('Failed to start unlock:', err);
         showUnlockError(
           overlay,
-          'Failed to start unlock',
+          t('unlockStartFailed', 'Failed to start unlock'),
           primaryColor,
           isDark
         );
@@ -699,7 +722,7 @@ function showWaitingStep(
       ">
         <span id="countdown-timer" style="font-size: 28px; font-weight: bold; color: ${textColor};">${formatTime(remaining)}</span>
       </div>
-      <p style="margin: 0 0 16px 0; font-size: 14px; color: ${textSecondary};">Please wait...</p>
+      <p style="margin: 0 0 16px 0; font-size: 14px; color: ${textSecondary};">${t('unlockPleaseWait', 'Please wait...')}</p>
       <div style="
         height: 4px;
         background: ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)'};
@@ -723,7 +746,7 @@ function showWaitingStep(
         border: 1px solid ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)'};
         border-radius: 8px;
         cursor: pointer;
-      ">Cancel</button>
+      ">${t('cancel', 'Cancel')}</button>
     </div>
   `;
 
@@ -776,9 +799,9 @@ function showIntentionStep(
 
   modal.innerHTML = `
     <div style="text-align: center;">
-      <h3 style="margin: 0 0 12px 0; font-size: 18px; color: ${textColor};">Why do you need to unlock?</h3>
+      <h3 style="margin: 0 0 12px 0; font-size: 18px; color: ${textColor};">${t('unlockIntentionTitle', 'Why do you need to unlock?')}</h3>
       <p style="margin: 0 0 16px 0; font-size: 14px; color: ${textSecondary};">
-        Please explain your reason for unlocking. Minimum ${settings.intentionMinLength} characters.
+        ${t('unlockIntentionDescription', 'Please explain your reason for unlocking. Minimum $1 characters.', [settings.intentionMinLength])}
       </p>
       <textarea id="intention-input" style="
         width: 100%;
@@ -790,9 +813,9 @@ function showIntentionStep(
         color: ${textColor};
         resize: none;
         box-sizing: border-box;
-      " rows="4" placeholder="Explain your reason for unlocking..."></textarea>
+      " rows="4" placeholder="${t('unlockIntentionPlaceholder', 'Explain your reason for unlocking...')}"></textarea>
       <p id="char-count" style="margin: 8px 0 16px 0; font-size: 12px; color: ${textSecondary};">
-        0 / ${settings.intentionMinLength} characters
+        ${t('unlockCharCount', '$1 / $2 characters', [0, settings.intentionMinLength])}
       </p>
       <p id="intention-error" style="margin: 0 0 16px 0; font-size: 14px; color: #ef4444; display: none;"></p>
       <div style="display: flex; gap: 12px; justify-content: center;">
@@ -805,7 +828,7 @@ function showIntentionStep(
           border: 1px solid ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)'};
           border-radius: 8px;
           cursor: pointer;
-        ">Cancel</button>
+        ">${t('cancel', 'Cancel')}</button>
         <button id="intention-submit" style="
           padding: 10px 24px;
           font-size: 14px;
@@ -816,7 +839,7 @@ function showIntentionStep(
           border-radius: 8px;
           cursor: pointer;
           opacity: 0.5;
-        " disabled>Continue</button>
+        " disabled>${t('unlockContinue', 'Continue')}</button>
       </div>
     </div>
   `;
@@ -832,7 +855,10 @@ function showIntentionStep(
 
   input?.addEventListener('input', () => {
     const len = input.value.length;
-    charCount.textContent = `${len} / ${settings.intentionMinLength} characters`;
+    charCount.textContent = t('unlockCharCount', '$1 / $2 characters', [
+      len,
+      settings.intentionMinLength,
+    ]);
     const isValid = len >= settings.intentionMinLength;
     submitBtn.disabled = !isValid;
     submitBtn.style.opacity = isValid ? '1' : '0.5';
@@ -856,7 +882,11 @@ function showIntentionStep(
     void (async () => {
       const intention = input.value.trim();
       if (intention.length < settings.intentionMinLength) {
-        errorEl.textContent = `Intention must be at least ${settings.intentionMinLength} characters`;
+        errorEl.textContent = t(
+          'unlockIntentionTooShort',
+          'Intention must be at least $1 characters',
+          [settings.intentionMinLength]
+        );
         errorEl.style.display = 'block';
         return;
       }
@@ -882,12 +912,17 @@ function showIntentionStep(
             showFinalConfirmStep(modal, overlay, primaryColor, isDark);
           }
         } else {
-          errorEl.textContent = response.error ?? 'Failed to submit intention';
+          errorEl.textContent =
+            response.error ??
+            t('unlockIntentionFailed', 'Failed to submit intention');
           errorEl.style.display = 'block';
         }
       } catch (err) {
         console.error('Failed to submit intention:', err);
-        errorEl.textContent = 'Failed to submit intention';
+        errorEl.textContent = t(
+          'unlockIntentionFailed',
+          'Failed to submit intention'
+        );
         errorEl.style.display = 'block';
       }
     })();
@@ -923,7 +958,8 @@ async function showChallengeStep(
     if (response.success !== true || response.data === undefined) {
       showUnlockError(
         overlay,
-        response.error ?? 'Failed to get challenge',
+        response.error ??
+          t('unlockChallengeLoadFailed', 'Failed to load challenge'),
         primaryColor,
         isDark
       );
@@ -955,7 +991,7 @@ async function showChallengeStep(
     modal.innerHTML = `
       <div style="text-align: center;">
         <div style="margin-bottom: 16px;">
-          <span style="font-size: 14px; color: ${textSecondary};">Challenge ${progress.current} of ${progress.total}</span>
+          <span style="font-size: 14px; color: ${textSecondary};">${t('unlockChallengeProgress', 'Challenge $1 of $2', [progress.current, progress.total])}</span>
           <div style="display: flex; gap: 6px; justify-content: center; margin-top: 8px;">${dots}</div>
         </div>
         <div style="
@@ -976,7 +1012,7 @@ async function showChallengeStep(
           background: ${bgInput};
           color: ${textColor};
           box-sizing: border-box;
-        " placeholder="Enter your answer..." autocomplete="off" />
+        " placeholder="${t('unlockAnswerPlaceholder', 'Enter your answer...')}" autocomplete="off" />
         <p id="challenge-error" style="margin: 12px 0 0 0; font-size: 14px; color: #ef4444; display: none;"></p>
         <div style="display: flex; gap: 12px; justify-content: center; margin-top: 16px;">
           <button id="challenge-cancel" style="
@@ -988,7 +1024,7 @@ async function showChallengeStep(
             border: 1px solid ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)'};
             border-radius: 8px;
             cursor: pointer;
-          ">Cancel</button>
+          ">${t('cancel', 'Cancel')}</button>
           <button id="challenge-submit" style="
             padding: 10px 24px;
             font-size: 14px;
@@ -998,7 +1034,7 @@ async function showChallengeStep(
             border: none;
             border-radius: 8px;
             cursor: pointer;
-          ">Submit</button>
+          ">${t('unlockSubmit', 'Submit')}</button>
         </div>
       </div>
     `;
@@ -1035,7 +1071,10 @@ async function showChallengeStep(
       void (async () => {
         const answer = input.value.trim();
         if (answer.length === 0) {
-          errorEl.textContent = 'Please enter an answer';
+          errorEl.textContent = t(
+            'unlockEnterAnswer',
+            'Please enter an answer'
+          );
           errorEl.style.display = 'block';
           return;
         }
@@ -1072,7 +1111,10 @@ async function showChallengeStep(
             } else {
               // Wrong answer
               if (settings.challengesMustBeConsecutive) {
-                errorEl.textContent = 'Wrong answer! Progress reset.';
+                errorEl.textContent = t(
+                  'unlockWrongAnswerReset',
+                  'Wrong answer! Progress reset.'
+                );
                 errorEl.style.display = 'block';
                 setTimeout(() => {
                   void showChallengeStep(
@@ -1085,7 +1127,10 @@ async function showChallengeStep(
                   );
                 }, 1500);
               } else {
-                errorEl.textContent = 'Wrong answer. Try again.';
+                errorEl.textContent = t(
+                  'unlockWrongAnswerRetry',
+                  'Wrong answer. Try again.'
+                );
                 errorEl.style.display = 'block';
                 input.value = '';
                 input.focus();
@@ -1093,19 +1138,28 @@ async function showChallengeStep(
             }
           } else {
             errorEl.textContent =
-              submitResponse.error ?? 'Failed to submit answer';
+              submitResponse.error ??
+              t('unlockSubmitAnswerFailed', 'Failed to submit answer');
             errorEl.style.display = 'block';
           }
         } catch (err) {
           console.error('Failed to submit challenge:', err);
-          errorEl.textContent = 'Failed to submit answer';
+          errorEl.textContent = t(
+            'unlockSubmitAnswerFailed',
+            'Failed to submit answer'
+          );
           errorEl.style.display = 'block';
         }
       })();
     });
   } catch (err) {
     console.error('Failed to show challenge step:', err);
-    showUnlockError(overlay, 'Failed to load challenge', primaryColor, isDark);
+    showUnlockError(
+      overlay,
+      t('unlockChallengeLoadFailed', 'Failed to load challenge'),
+      primaryColor,
+      isDark
+    );
     modal.remove();
   }
 }
@@ -1125,9 +1179,9 @@ function showFinalConfirmStep(
   modal.innerHTML = `
     <div style="text-align: center;">
       <div style="font-size: 48px; margin-bottom: 16px; color: #10b981;">✓</div>
-      <h3 style="margin: 0 0 12px 0; font-size: 18px; color: ${textColor};">All steps completed!</h3>
+      <h3 style="margin: 0 0 12px 0; font-size: 18px; color: ${textColor};">${t('unlockAllStepsCompleted', 'All steps completed!')}</h3>
       <p style="margin: 0 0 24px 0; font-size: 14px; color: ${textSecondary};">
-        Are you sure you want to proceed with unlocking?
+        ${t('unlockFinalConfirm', 'Are you sure you want to proceed with unlocking?')}
       </p>
       <p id="final-error" style="margin: 0 0 16px 0; font-size: 14px; color: #ef4444; display: none;"></p>
       <div style="display: flex; gap: 12px; justify-content: center;">
@@ -1140,7 +1194,7 @@ function showFinalConfirmStep(
           border: 1px solid ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)'};
           border-radius: 8px;
           cursor: pointer;
-        ">Cancel</button>
+        ">${t('cancel', 'Cancel')}</button>
         <button id="final-confirm" style="
           padding: 10px 24px;
           font-size: 14px;
@@ -1150,7 +1204,7 @@ function showFinalConfirmStep(
           border: none;
           border-radius: 8px;
           cursor: pointer;
-        ">Unlock Now</button>
+        ">${t('unlockNow', 'Unlock Now')}</button>
       </div>
     </div>
   `;
@@ -1184,12 +1238,17 @@ function showFinalConfirmStep(
         if (response.success === true) {
           showSuccessStep(modal, overlay);
         } else {
-          errorEl.textContent = response.error ?? 'Failed to confirm unlock';
+          errorEl.textContent =
+            response.error ??
+            t('unlockConfirmFailed', 'Failed to confirm unlock');
           errorEl.style.display = 'block';
         }
       } catch (err) {
         console.error('Failed to confirm unlock:', err);
-        errorEl.textContent = 'Failed to confirm unlock';
+        errorEl.textContent = t(
+          'unlockConfirmFailed',
+          'Failed to confirm unlock'
+        );
         errorEl.style.display = 'block';
       }
     })();
@@ -1203,8 +1262,8 @@ function showSuccessStep(modal: HTMLDivElement, overlay: HTMLDivElement): void {
   modal.innerHTML = `
     <div style="text-align: center;">
       <div style="font-size: 64px; margin-bottom: 16px;">🎉</div>
-      <h3 style="margin: 0 0 12px 0; font-size: 18px;">Successfully unlocked!</h3>
-      <p style="margin: 0; font-size: 14px; opacity: 0.7;">Cooldown period has started.</p>
+      <h3 style="margin: 0 0 12px 0; font-size: 18px;">${t('unlockSuccessTitle', 'Successfully unlocked!')}</h3>
+      <p style="margin: 0; font-size: 14px; opacity: 0.7;">${t('unlockCooldownStarted', 'Cooldown period has started.')}</p>
     </div>
   `;
 
@@ -1248,7 +1307,7 @@ function showUnlockError(
 
   errorModal.innerHTML = `
     <div style="font-size: 48px; margin-bottom: 16px; color: #ef4444;">✗</div>
-    <h3 style="margin: 0 0 12px 0; font-size: 18px;">Unlock Not Allowed</h3>
+    <h3 style="margin: 0 0 12px 0; font-size: 18px;">${t('unlockNotAllowedTitle', 'Unlock Not Allowed')}</h3>
     <p style="margin: 0 0 24px 0; font-size: 14px; opacity: 0.7;">${message}</p>
     <button id="error-close" style="
       padding: 10px 24px;
@@ -1259,7 +1318,7 @@ function showUnlockError(
       border: none;
       border-radius: 8px;
       cursor: pointer;
-    ">Close</button>
+    ">${t('unlockClose', 'Close')}</button>
   `;
 
   overlay.appendChild(errorModal);
