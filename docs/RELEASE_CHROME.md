@@ -6,7 +6,8 @@
 
 - Googleアカウント
 - 開発者登録料: $5（一回のみ）
-- ZIPファイル: `dist/chrome` フォルダ（`pnpm build:chrome` で生成。`VITE_ADALAB_ALLOW_LOCALHOST` は絶対に設定しないこと）
+- ZIPファイル: `dist/chrome` フォルダ（`NODE_ENV=production pnpm build:chrome` で生成。`VITE_ADALAB_ALLOW_LOCALHOST` は絶対に設定しないこと）
+  - E2E 用ビルド（`pnpm test:e2e` / `pnpm build:chrome-e2e`）は `dist/chrome-e2e` に出力されます。こちらは localhost を信頼する設定なので**絶対に ZIP にしないこと**
 - ストア掲載文: `docs/store-listings/<言語>/description.txt`
 
 ## 手順
@@ -21,15 +22,18 @@
 ### 2. 拡張機能のZIP作成
 
 ```bash
+rm -rf dist/chrome
+NODE_ENV=production pnpm build:chrome
 cd dist/chrome
-zip -r ../../adalab-shield-chrome-v0.2.0.zip .
+zip -r ../../release/adalab-shield-chrome-v0.2.1.zip . -x '*.map'
 cd ../..
 ```
 
 またはWindows PowerShellで：
 
 ```powershell
-Compress-Archive -Path dist\chrome\* -DestinationPath adalab-shield-chrome-v0.2.0.zip
+$env:NODE_ENV = 'production'; pnpm build:chrome; Remove-Item Env:NODE_ENV
+Compress-Archive -Path dist\chrome\* -DestinationPath release\adalab-shield-chrome-v0.2.1.zip -Force
 ```
 
 ### 3. 新しいアイテムを作成
@@ -55,7 +59,7 @@ adalab shield blocks short-form videos across YouTube Shorts, TikTok, and Instag
 
 🛡️ CORE FEATURES
 • Multi-platform blocking (YouTube Shorts, TikTok, Instagram Reels)
-• SNS feed blocking (Twitter, Facebook, LinkedIn, Reddit)
+• Social media site blocking (X/Twitter, Facebook, LinkedIn, Reddit; blocks the whole site)
 • Custom domain blocking
 • Whitelist system for trusted content
 
@@ -138,20 +142,28 @@ https://github.com/adabana-saki/adalab-shield/blob/main/docs/PRIVACY_POLICY.md
 
 #### 権限の説明
 
-拡張機能が使用する権限:
+拡張機能が使用する権限（`manifest.json` と一致させること。ストア掲載文の「WHY THESE PERMISSIONS / 権限の利用目的」とも揃える）:
 
-- `storage` - 設定とデータの保存
-- `tabs` - アクティブなタブの検出
-- `alarms` - タイマー機能
-- `notifications` - 通知表示
+- ホスト権限 `<all_urls>` - ショート動画ページ・SNS・ユーザーが追加したドメインの判定とブロック画面の表示
+- `declarativeNetRequest` - ページ表示前にブロック対象への通信を止める
+- `storage` - 設定と統計の保存
+- `alarms` - タイマー・時間制限・スケジュール
+- `notifications` - タイマー終了や制限到達の通知
 
-各権限の理由を明記:
+各権限の理由を明記（ダッシュボードの「権限の正当性」欄に記入）:
 
 ```
-storage: Save user settings and time tracking data locally
-tabs: Detect when user visits short-form video sites
-alarms: Implement Focus Mode and Pomodoro timers
-notifications: Notify when focus sessions complete
+Host permission (<all_urls>): To detect short-video pages, social media sites and the domains the user added on any site, and show the block screen there. Also used to link with the adalab study web app (study.adalabtech.com). Page content is processed locally and never sent anywhere.
+declarativeNetRequest: To block requests to blocked sites before the page renders. Rules are generated locally from the user's settings.
+storage: To keep settings and stats locally in the browser (storage.sync only when the user presses "Save to cloud").
+alarms: For timers, time limits and schedules.
+notifications: To tell the user when a timer ends or a limit is reached.
+```
+
+単一用途の説明（例）:
+
+```
+Blocks distracting sites (short-form videos, social media and user-added domains) to help the user stay focused, optionally synced with the adalab study pomodoro timer.
 ```
 
 ### 7. 配布設定
