@@ -25,7 +25,7 @@
 rm -rf dist/chrome
 NODE_ENV=production pnpm build:chrome
 cd dist/chrome
-zip -r ../../release/adalab-shield-chrome-v0.2.1.zip . -x '*.map'
+zip -r ../../release/adalab-shield-chrome-v0.2.2.zip . -x '*.map'
 cd ../..
 ```
 
@@ -33,7 +33,7 @@ cd ../..
 
 ```powershell
 $env:NODE_ENV = 'production'; pnpm build:chrome; Remove-Item Env:NODE_ENV
-Compress-Archive -Path dist\chrome\* -DestinationPath release\adalab-shield-chrome-v0.2.1.zip -Force
+Compress-Archive -Path dist\chrome\* -DestinationPath release\adalab-shield-chrome-v0.2.2.zip -Force
 ```
 
 ### 3. 新しいアイテムを作成

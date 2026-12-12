@@ -7,7 +7,11 @@
 
 import browser from 'webextension-polyfill';
 import { getSettings } from './storage';
-import { getPomodoroState, getFocusState } from './timers';
+import {
+  getPomodoroState,
+  getFocusState,
+  getTimeLimitBlockedPlatforms,
+} from './timers';
 import { isScheduleActive } from '@/shared/utils/schedule';
 import {
   YOUTUBE_CONFIG,
@@ -15,10 +19,12 @@ import {
   TIKTOK_CONFIG,
   isProtectedHost,
   STORAGE_KEYS,
+  PLATFORM_CONFIGS,
 } from '@/shared/constants';
 import type { FullSitePlatform } from '@/shared/types';
 import { createLogger } from '@/shared/utils/logger';
 import { withToday } from '@/shared/utils/streak';
+import { timeLimitBlockLabel } from '@/shared/utils/timeLimitLabel';
 
 const logger = createLogger('dnr');
 
@@ -52,6 +58,8 @@ const FULLSITE_HOSTS: Record<
 const RULE_ID_FULLSITE_BASE = 1000;
 const RULE_ID_CUSTOM_BASE = 2000;
 const MAX_CUSTOM_RULES = 500;
+const RULE_ID_TIMELIMIT_BASE = 3000;
+const MAX_TIMELIMIT_RULES = 100;
 
 type DnrApi = typeof browser.declarativeNetRequest;
 
@@ -205,6 +213,29 @@ export async function updateDnrRules(): Promise<void> {
       }
     }
 
+    // Daily time limits: a used-up platform stays blocked for the rest of
+    // the day, independent of schedules and pomodoro breaks (it is a daily
+    // budget). Turning blocking off or snoozing still lifts it.
+    if (settings.enabled && !snoozed) {
+      const excludedDomains = allowlistToExcludedDomains(settings.allowlist);
+      const exceeded = await getTimeLimitBlockedPlatforms();
+      let limitId = RULE_ID_TIMELIMIT_BASE;
+      for (const platform of exceeded.slice(0, MAX_TIMELIMIT_RULES)) {
+        const hosts = PLATFORM_CONFIGS[platform]?.hosts ?? [];
+        if (hosts.length === 0) {
+          continue;
+        }
+        desired.push(
+          buildRule(
+            limitId++,
+            hosts,
+            timeLimitBlockLabel(platform),
+            excludedDomains
+          )
+        );
+      }
+    }
+
     const existing = await dnr.getDynamicRules();
     const ownedIds = existing
       .map((r) => r.id)
@@ -212,7 +243,9 @@ export async function updateDnrRules(): Promise<void> {
         (id) =>
           (id >= RULE_ID_FULLSITE_BASE && id < RULE_ID_FULLSITE_BASE + 100) ||
           (id >= RULE_ID_CUSTOM_BASE &&
-            id < RULE_ID_CUSTOM_BASE + MAX_CUSTOM_RULES)
+            id < RULE_ID_CUSTOM_BASE + MAX_CUSTOM_RULES) ||
+          (id >= RULE_ID_TIMELIMIT_BASE &&
+            id < RULE_ID_TIMELIMIT_BASE + MAX_TIMELIMIT_RULES)
       );
 
     await dnr.updateDynamicRules({

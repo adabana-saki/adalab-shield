@@ -69,7 +69,7 @@ import {
   resumePomodoro,
   stopPomodoro,
   skipPomodoro,
-  trackTimeActivity,
+  recordTimeActivity,
   getTimeLimitsState,
   resetTimeUsage,
   checkTimeLimit,
@@ -102,6 +102,7 @@ import {
   checkPremiumFeature,
 } from './commitmentLock';
 import { checkSettingsGuard, GUARD_ERRORS } from './settingsGuard';
+import { updateDnrRules } from './dnr';
 import { getLocalDateString } from '@/shared/utils/date';
 
 const logger = createLogger('messaging');
@@ -368,11 +369,15 @@ async function handleTimeTrackActivity(
   message: Extract<Message, { type: 'TIME_TRACK_ACTIVITY' }>
 ): Promise<TimeTrackActivityResponse> {
   try {
-    const usage = await trackTimeActivity(
+    const result = await recordTimeActivity(
       message.payload.platform,
       message.payload.durationMs
     );
-    return { success: true, data: usage };
+    if (result.limitReached) {
+      // Block new navigations to the platform at the network layer too.
+      void updateDnrRules();
+    }
+    return { success: true, data: result.usage };
   } catch (error) {
     logger.error('Failed to track time activity', { error: String(error) });
     return { success: false, error: String(error) };
@@ -400,6 +405,7 @@ async function handleTimeResetUsage(
 ): Promise<TimeResetUsageResponse> {
   try {
     const state = await resetTimeUsage(message.payload?.platform);
+    void updateDnrRules();
     return { success: true, data: state };
   } catch (error) {
     logger.error('Failed to reset time usage', { error: String(error) });

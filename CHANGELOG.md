@@ -35,6 +35,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Content Security Policy compliance
 - Message sender validation
 
+## [0.2.2] - 2026-12-13
+
+### Fixed
+
+- Per-site usage time is now actually recorded. The content-script tracker was never imported, so the popup, dashboard and reports always showed no usage and daily time limits never triggered.
+- Usage was only recorded when time limits were enabled; it is now recorded when either reports or time limits are on.
+- The previous day's usage is archived into the report history at the daily rollover instead of being discarded.
+
+### Changed
+
+- Only active foreground time counts: the tab must be visible, its window focused, and the user active (recent input or playing media). Reports from several tabs are clamped to wall-clock time, so nothing is double counted.
+- Daily time limits are enforced: the open page shows the block page and new navigations are redirected to the network block page until the next day (bypass button, snooze, allowlist and turning blocking off still apply). Notifications at the warning threshold and when the limit is reached.
+- Privacy policy: clarified that only active time is counted and that the 90-day default retention is adjustable (30/60/180 days).
+
 ## [0.2.1] - 2026-12-13
 
 ### Changed

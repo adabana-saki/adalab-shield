@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 2026** (applies to adalab shield v0.2.1 and later)
+**Last updated: December 2026** (applies to adalab shield v0.2.2 and later)
 
 ## Overview
 
@@ -24,16 +24,16 @@ adalab shield is a browser extension by ADA Lab that blocks short-form videos, s
 
 The following data is stored only on your device (see the next two sections for the only cases where any of it is shared):
 
-| Data                       | What it contains                                                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Settings                   | Enabled platforms, custom blocked domains, allowlist, schedule, block-page customization, timer / time-limit / challenge settings |
-| Block statistics           | Number of blocks today and in total, per platform, and the date of the last reset                                                 |
-| Usage time (time tracking) | Daily time spent per supported platform (e.g. YouTube, TikTok, Instagram, X), used for time limits and reports; kept for 90 days  |
-| Timer state                | Focus Mode / Pomodoro state, and the adalab study timer state and current task title received from the adalab study page          |
-| Focus streak               | The dates on which blocking was active                                                                                            |
-| Lockdown / Commitment Lock | A SHA-256 hash of your PIN (never the PIN itself), lock state, and unlock attempt history including any reason you typed          |
+| Data                       | What it contains                                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings                   | Enabled platforms, custom blocked domains, allowlist, schedule, block-page customization, timer / time-limit / challenge settings            |
+| Block statistics           | Number of blocks today and in total, per platform, and the date of the last reset                                                            |
+| Usage time (time tracking) | Daily active time per supported platform (e.g. YouTube, TikTok, Instagram, X), used for time limits and reports; kept for 90 days by default |
+| Timer state                | Focus Mode / Pomodoro state, and the adalab study timer state and current task title received from the adalab study page                     |
+| Focus streak               | The dates on which blocking was active                                                                                                       |
+| Lockdown / Commitment Lock | A SHA-256 hash of your PIN (never the PIN itself), lock state, and unlock attempt history including any reason you typed                     |
 
-Usage time is recorded per platform (for example "YouTube: 25 minutes on 2026-12-01"), not per page or URL.
+Usage time is recorded per platform (for example "YouTube: 25 minutes on 2026-12-01"), not per page or URL. Only active time is counted: the tab must be in front, its window focused, and you must be using it (recent mouse/keyboard input or a playing video). Nothing is recorded when both reports and time limits are turned off in Options.
 
 ## Browser sync (`storage.sync`): only when you ask
 
@@ -60,7 +60,7 @@ Nothing else (settings, browsing history, usage time, custom domains) is given t
 ## Data retention and deletion
 
 - Local data stays on your device until you uninstall the extension or clear its data in your browser. Uninstalling removes all of it.
-- Usage-time history older than 90 days is deleted automatically.
+- Usage-time history older than the retention period is deleted automatically. The period is 90 days by default and can be changed to 30, 60 or 180 days in Options (Reports).
 - A copy saved with "Save to cloud" stays in your browser's sync storage until you overwrite it or clear your browser's sync data.
 
 ## Permissions

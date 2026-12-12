@@ -24,6 +24,10 @@ const PLATFORM_CONFIG: {
   { platform: 'reddit', labelKey: 'platformReddit', color: '#FF4500' },
   { platform: 'twitch', labelKey: 'platformTwitch', color: '#9146FF' },
   { platform: 'discord', labelKey: 'platformDiscord', color: '#5865F2' },
+  { platform: 'linkedin', labelKey: 'platformLinkedIn', color: '#0A66C2' },
+  { platform: 'threads', labelKey: 'platformThreads', color: '#555555' },
+  { platform: 'snapchat', labelKey: 'platformSnapchat', color: '#FFFC00' },
+  { platform: 'pinterest', labelKey: 'platformPinterest', color: '#E60023' },
 ];
 
 /**
