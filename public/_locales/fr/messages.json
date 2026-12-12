@@ -3038,5 +3038,47 @@
   "unlockSettingsLoadFailed": {
     "message": "Impossible de charger les paramètres",
     "description": "Commitment Lock error: could not load settings"
+  },
+  "timeLimitBlockLabel": {
+    "message": "$PLATFORM$ (limite quotidienne atteinte)",
+    "description": "Block page label when a platform's daily time limit is used up",
+    "placeholders": {
+      "platform": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "notifTimeLimitWarningTitle": {
+    "message": "Limite quotidienne bientôt atteinte",
+    "description": "Notification title: usage reached the warning threshold"
+  },
+  "notifTimeLimitWarningMessage": {
+    "message": "$PERCENT$ % du temps d'aujourd'hui sur $PLATFORM$ est utilisé.",
+    "description": "Notification body: usage reached the warning threshold",
+    "placeholders": {
+      "platform": {
+        "content": "$1",
+        "example": "YouTube"
+      },
+      "percent": {
+        "content": "$2",
+        "example": "80"
+      }
+    }
+  },
+  "notifTimeLimitReachedTitle": {
+    "message": "Limite quotidienne atteinte",
+    "description": "Notification title: daily time limit reached"
+  },
+  "notifTimeLimitReachedMessage": {
+    "message": "Vous avez utilisé tout le temps d'aujourd'hui sur $PLATFORM$. Ce sera de nouveau possible demain.",
+    "description": "Notification body: daily time limit reached",
+    "placeholders": {
+      "platform": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
   }
 }

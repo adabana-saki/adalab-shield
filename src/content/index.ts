@@ -13,12 +13,23 @@ import {
 import { createManagedObserver } from './observer';
 import { initAdalabBridge } from './adalabBridge';
 import { CustomRulesEngine } from './customRules';
+import { startTimeTracking } from './timeTracker';
+import { TimeLimitGuard, TIME_LIMIT_OVERLAY_ID } from './timeLimitGuard';
+import {
+  getTrackedPlatformForHostname,
+  isUsageTrackingWanted,
+} from '@/shared/utils/timeUsage';
 import { createLogger } from '@/shared/utils/logger';
 import { isAllowlisted } from '@/shared/utils/allowlist';
 import { isScheduleActive } from '@/shared/utils/schedule';
 import { createMessage } from '@/shared/types';
 import { STORAGE_KEYS } from '@/shared/constants';
-import type { Settings, PomodoroState, FocusModeState } from '@/shared/types';
+import type {
+  Settings,
+  PomodoroState,
+  FocusModeState,
+  TimeLimitsState,
+} from '@/shared/types';
 import type { BasePlatformDetector } from './platforms/base';
 
 const logger = createLogger('content');
@@ -37,6 +48,7 @@ const customRulesEngine = new CustomRulesEngine();
 let latestSettings: Settings | null = null;
 let latestPomodoro: PomodoroState | null = null;
 let latestFocus: FocusModeState | null = null;
+let latestTimeLimits: TimeLimitsState | null = null;
 
 /**
  * Whether blocking is currently in force (global enable + not on a break +
@@ -224,6 +236,39 @@ function applyFocusToAll(focusState: FocusModeState | null): void {
   syncCustomRulesActive();
 }
 
+/** Whether any of our full-page block overlays currently covers the page */
+function isPageBlocked(): boolean {
+  return (
+    BLOCK_OVERLAY_IDS.some((id) => document.getElementById(id) !== null) ||
+    document.getElementById(TIME_LIMIT_OVERLAY_ID) !== null
+  );
+}
+
+/** Restore page visibility once no block overlay is left */
+function restorePageIfUnblocked(): void {
+  if (!isPageBlocked()) {
+    document.body.style.removeProperty('visibility');
+    document.body.style.removeProperty('overflow');
+  }
+}
+
+/**
+ * Get today's usage-time state from storage
+ */
+async function getTimeLimitsStateSafely(): Promise<TimeLimitsState | null> {
+  try {
+    const result = await browser.storage.local.get(
+      STORAGE_KEYS.TIME_LIMITS_STATE
+    );
+    return (
+      (result[STORAGE_KEYS.TIME_LIMITS_STATE] as TimeLimitsState | undefined) ??
+      null
+    );
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Remove full-page block overlays and restore page visibility
  * (used when a Pomodoro break starts or blocking gets disabled)
@@ -238,8 +283,7 @@ function removeBlockOverlays(): void {
     }
   }
   if (removed) {
-    document.body.style.removeProperty('visibility');
-    document.body.style.removeProperty('overflow');
+    restorePageIfUnblocked();
     logger.info('Block overlay removed');
   }
 }
@@ -323,6 +367,35 @@ async function initialize(): Promise<void> {
 
   evaluateDetector();
 
+  // Per-site usage time + daily time limits (tracked platforms only)
+  const trackedPlatform = getTrackedPlatformForHostname(hostname);
+  let timeLimitGuard: TimeLimitGuard | null = null;
+  if (trackedPlatform !== null) {
+    latestTimeLimits = await getTimeLimitsStateSafely();
+    timeLimitGuard = new TimeLimitGuard(
+      trackedPlatform,
+      () => ({
+        settings: latestSettings,
+        usageState: latestTimeLimits,
+        allowlisted: isAllowlisted(hostname, allowlist),
+      }),
+      restorePageIfUnblocked
+    );
+    timeLimitGuard.update();
+    startTimeTracking({
+      platform: trackedPlatform,
+      isEnabled: () =>
+        latestSettings !== null && isUsageTrackingWanted(latestSettings),
+      isBlocked: isPageBlocked,
+    });
+    // Snooze expiry must also re-apply a used-up limit.
+    const guard = timeLimitGuard;
+    reevaluateDetector = () => {
+      evaluateDetector();
+      guard.update();
+    };
+  }
+
   // Listen for settings and Pomodoro state changes
   browser.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'local') {
@@ -342,7 +415,16 @@ async function initialize(): Promise<void> {
         if (activeDetector === null || !activeDetector.isEnabled()) {
           removeBlockOverlays();
         }
+        timeLimitGuard?.update();
       }
+    }
+
+    // Handle usage-time changes (any tab's report may reach the limit)
+    const timeLimitsChange = changes[STORAGE_KEYS.TIME_LIMITS_STATE];
+    if (timeLimitsChange !== undefined && timeLimitGuard !== null) {
+      latestTimeLimits =
+        (timeLimitsChange.newValue as TimeLimitsState | undefined) ?? null;
+      timeLimitGuard.update();
     }
 
     // Handle Pomodoro state changes

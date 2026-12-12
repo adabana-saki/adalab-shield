@@ -347,7 +347,7 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-footer">
-        <span className="sidebar-version">adalab shield v0.2.1</span>
+        <span className="sidebar-version">adalab shield v0.2.2</span>
       </div>
     </nav>
   );

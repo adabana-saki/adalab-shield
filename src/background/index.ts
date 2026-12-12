@@ -5,7 +5,7 @@
 
 import browser from 'webextension-polyfill';
 import { setupMessageListener } from './messaging';
-import { initializeTimers } from './timers';
+import { initializeTimers, ALARM_NAMES } from './timers';
 import { updateDnrRules } from './dnr';
 import { createLogger } from '@/shared/utils/logger';
 import { getSettings, updateSettings } from '@/shared/utils/storage';
@@ -85,6 +85,10 @@ async function initialize(): Promise<void> {
     browser.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === PERIODIC_REFRESH_ALARM) {
         void checkDailyReset();
+        void updateDnrRules();
+      } else if (alarm.name === ALARM_NAMES.TIME_LIMITS_RESET) {
+        // New day: lift yesterday's time-limit redirects right away
+        // (updateDnrRules rolls the usage state over itself if needed).
         void updateDnrRules();
       } else if (alarm.name === 'shortshield_snooze_end') {
         // A snooze just expired: re-block immediately.

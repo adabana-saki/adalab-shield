@@ -14,7 +14,6 @@ import type {
   Platform,
   TimeCheckLimitResult,
   TimeTrackingState,
-  DailyTimeRecord,
   ChallengeState,
   ChallengeData,
   ChallengeSubmitResult,
@@ -34,6 +33,19 @@ import {
   isChallengeValid,
 } from '@/shared/utils/challenges';
 import { createLogger } from '@/shared/utils/logger';
+import {
+  archiveDay,
+  creditUsage,
+  crossedThreshold,
+  evaluateTimeLimit,
+  findEffectiveLimit,
+  getExceededPlatforms,
+  historyWithToday,
+  isUsageTrackingWanted,
+  pruneHistory,
+  toTrackedPlatform,
+} from '@/shared/utils/timeUsage';
+import { platformDisplayName } from '@/shared/utils/timeLimitLabel';
 import { getSettings, updateSettings } from './storage';
 
 const logger = createLogger('timers');
@@ -847,6 +859,14 @@ export function initializeTimers(): void {
 // =============================================================================
 // TIME LIMITS
 // =============================================================================
+//
+// Usage time is reported by the content script of a tracked site (only while
+// the tab is visible, the window focused and the user active) and credited
+// here. All mutations go through `serializeTimeWrites` so concurrent reports
+// from several tabs never lose updates, and every value lives in
+// storage.local so a service-worker restart loses nothing. Reports are
+// clamped against the wall clock (see clampCredit), so several tabs can never
+// count more time than actually elapsed.
 
 /**
  * Get today's date string in YYYY-MM-DD format
@@ -855,38 +875,61 @@ function getTodayDateString(): string {
   return getLocalDateString();
 }
 
+/** Serialize read-modify-write cycles on the time-usage state. */
+let timeWriteQueue: Promise<unknown> = Promise.resolve();
+function serializeTimeWrites<T>(task: () => Promise<T>): Promise<T> {
+  const run = timeWriteQueue.then(task, task);
+  timeWriteQueue = run.catch(() => undefined);
+  return run;
+}
+
+/** Read the raw stored usage state (no rollover). */
+async function readTimeLimitsState(): Promise<TimeLimitsState | undefined> {
+  const result = await browser.storage.local.get(
+    STORAGE_KEYS.TIME_LIMITS_STATE
+  );
+  return result[STORAGE_KEYS.TIME_LIMITS_STATE] as TimeLimitsState | undefined;
+}
+
 /**
- * Get current time limits state from storage
+ * Archive a previous day's usage into the history (if time tracking is on)
+ * and start a fresh day. Must run inside serializeTimeWrites.
+ */
+async function rolloverIfNeeded(): Promise<TimeLimitsState> {
+  const today = getTodayDateString();
+  const stored = await readTimeLimitsState();
+  if (stored?.lastResetDate === today) {
+    return stored;
+  }
+
+  if (stored !== undefined) {
+    logger.info('New day detected, archiving and resetting time usage', {
+      previousDate: stored.lastResetDate,
+    });
+    await saveToTimeTrackingHistory(stored);
+  }
+
+  const fresh: TimeLimitsState = { usage: [], lastResetDate: today };
+  await saveTimeLimitsState(fresh);
+  return fresh;
+}
+
+/**
+ * Get current time limits state from storage (rolled over to today)
  */
 export async function getTimeLimitsState(): Promise<TimeLimitsState> {
   try {
-    const result = await browser.storage.local.get(
-      STORAGE_KEYS.TIME_LIMITS_STATE
-    );
-    const state = result[STORAGE_KEYS.TIME_LIMITS_STATE] as
-      | TimeLimitsState
-      | undefined;
-
-    if (!state) {
-      return DEFAULT_TIME_LIMITS_STATE;
+    const stored = await readTimeLimitsState();
+    if (stored?.lastResetDate === getTodayDateString()) {
+      return stored;
     }
-
-    // Check if we need to reset for a new day
-    const today = getTodayDateString();
-    if (state.lastResetDate !== today) {
-      logger.info('New day detected, resetting time limits usage');
-      const resetState: TimeLimitsState = {
-        usage: [],
-        lastResetDate: today,
-      };
-      await saveTimeLimitsState(resetState);
-      return resetState;
-    }
-
-    return state;
+    return await serializeTimeWrites(rolloverIfNeeded);
   } catch (error) {
     logger.error('Failed to get time limits state', { error });
-    return DEFAULT_TIME_LIMITS_STATE;
+    return {
+      ...DEFAULT_TIME_LIMITS_STATE,
+      lastResetDate: getTodayDateString(),
+    };
   }
 }
 
@@ -907,71 +950,126 @@ export async function saveTimeLimitsState(
   }
 }
 
+/** Result of recording activity, including limit transitions. */
+export interface TimeActivityResult {
+  readonly usage: SiteTimeUsage;
+  /** The daily limit was crossed by this report (block now). */
+  readonly limitReached: boolean;
+}
+
+async function notifyTimeLimit(
+  kind: 'warning' | 'reached',
+  platform: Platform,
+  percent: number
+): Promise<void> {
+  try {
+    const name = platformDisplayName(platform);
+    const title =
+      kind === 'reached'
+        ? nMsg('notifTimeLimitReachedTitle', 'Daily limit reached')
+        : nMsg('notifTimeLimitWarningTitle', 'Approaching daily limit');
+    const message =
+      kind === 'reached'
+        ? nMsg(
+            'notifTimeLimitReachedMessage',
+            `You've used today's time on ${name}.`,
+            [name]
+          )
+        : nMsg(
+            'notifTimeLimitWarningMessage',
+            `${percent}% of today's time on ${name} is used.`,
+            [name, String(percent)]
+          );
+    await browser.notifications.create({
+      type: 'basic',
+      iconUrl: browser.runtime.getURL('icons/icon-128.png'),
+      title,
+      message,
+    });
+  } catch (error) {
+    logger.debug('Could not show time limit notification', { error });
+  }
+}
+
 /**
- * Track time activity for a platform
+ * Record active foreground time for a platform.
+ */
+export async function recordTimeActivity(
+  platform: Platform,
+  durationMs: number
+): Promise<TimeActivityResult> {
+  const settings = await getSettings();
+  const today = getTodayDateString();
+
+  if (!isUsageTrackingWanted(settings)) {
+    return {
+      usage: {
+        platform: toTrackedPlatform(platform),
+        usedTodayMs: 0,
+        lastActiveAt: null,
+        date: today,
+      },
+      limitReached: false,
+    };
+  }
+
+  const credit = await serializeTimeWrites(async () => {
+    const state = await rolloverIfNeeded();
+    const result = creditUsage(
+      state,
+      platform,
+      durationMs,
+      Date.now(),
+      state.lastResetDate
+    );
+    if (result.creditedMs > 0) {
+      await saveTimeLimitsState(result.state);
+    }
+    return result;
+  });
+
+  // Limit transitions (each crossing happens at most once per day)
+  let limitReached = false;
+  const limit = settings.timeLimits.enabled
+    ? findEffectiveLimit(settings.timeLimits, platform)
+    : undefined;
+  if (limit !== undefined && credit.creditedMs > 0) {
+    const limitMs = limit.dailyLimitMinutes * 60_000;
+    const warnPercent = settings.timeLimits.warningThresholdPercent;
+    const warnMs = (limitMs * warnPercent) / 100;
+    if (
+      crossedThreshold(credit.previousMs, credit.usage.usedTodayMs, limitMs)
+    ) {
+      limitReached = true;
+      logger.info('Daily time limit reached', { platform });
+      void notifyTimeLimit('reached', credit.usage.platform, 100);
+    } else if (
+      warnPercent > 0 &&
+      warnPercent < 100 &&
+      crossedThreshold(credit.previousMs, credit.usage.usedTodayMs, warnMs)
+    ) {
+      void notifyTimeLimit('warning', credit.usage.platform, warnPercent);
+    }
+  }
+
+  logger.debug('Time activity tracked', {
+    platform,
+    reportedMs: durationMs,
+    creditedMs: credit.creditedMs,
+    totalMs: credit.usage.usedTodayMs,
+  });
+
+  return { usage: credit.usage, limitReached };
+}
+
+/**
+ * Track time activity for a platform (returns the updated usage)
  */
 export async function trackTimeActivity(
   platform: Platform,
   durationMs: number
 ): Promise<SiteTimeUsage> {
-  const settings = await getSettings();
-
-  // Only track if time limits are enabled
-  if (!settings.timeLimits.enabled) {
-    const emptyUsage: SiteTimeUsage = {
-      platform,
-      usedTodayMs: 0,
-      lastActiveAt: null,
-      date: getTodayDateString(),
-    };
-    return emptyUsage;
-  }
-
-  const state = await getTimeLimitsState();
-  const today = getTodayDateString();
-  const now = Date.now();
-
-  // Find existing usage for this platform
-  const existingIndex = state.usage.findIndex((u) => u.platform === platform);
-  let updatedUsage: SiteTimeUsage;
-
-  if (existingIndex >= 0) {
-    const existing = state.usage[existingIndex]!;
-    updatedUsage = {
-      platform,
-      usedTodayMs: existing.usedTodayMs + durationMs,
-      lastActiveAt: now,
-      date: today,
-    };
-  } else {
-    updatedUsage = {
-      platform,
-      usedTodayMs: durationMs,
-      lastActiveAt: now,
-      date: today,
-    };
-  }
-
-  // Update state
-  const newUsage =
-    existingIndex >= 0
-      ? state.usage.map((u, i) => (i === existingIndex ? updatedUsage : u))
-      : [...state.usage, updatedUsage];
-
-  const newState: TimeLimitsState = {
-    usage: newUsage,
-    lastResetDate: state.lastResetDate,
-  };
-
-  await saveTimeLimitsState(newState);
-
-  logger.debug('Time activity tracked', {
-    platform,
-    addedMs: durationMs,
-    totalMs: updatedUsage.usedTodayMs,
-  });
-
-  return updatedUsage;
+  return (await recordTimeActivity(platform, durationMs)).usage;
 }
 
 /**
@@ -982,41 +1080,22 @@ export async function checkTimeLimit(
 ): Promise<TimeCheckLimitResult> {
   const settings = await getSettings();
   const state = await getTimeLimitsState();
+  return evaluateTimeLimit(settings.timeLimits, state.usage, platform);
+}
 
-  // Find the limit for this platform
-  const limit = settings.timeLimits.limits.find(
-    (l) => l.platform === platform && l.enabled
-  );
-
-  // Find the usage for this platform
-  const usage = state.usage.find((u) => u.platform === platform);
-  const usedMs = usage?.usedTodayMs ?? 0;
-
-  // If no limit is configured or time limits are disabled
-  if (!settings.timeLimits.enabled || !limit) {
-    return {
-      platform,
-      limitReached: false,
-      usedMs,
-      limitMs: 0,
-      remainingMs: 0,
-      percentUsed: 0,
-    };
+/**
+ * Platforms whose daily limit is used up and should be blocked now.
+ */
+export async function getTimeLimitBlockedPlatforms(): Promise<Platform[]> {
+  const settings = await getSettings();
+  if (
+    !settings.timeLimits.enabled ||
+    !settings.timeLimits.blockWhenLimitReached
+  ) {
+    return [];
   }
-
-  const limitMs = limit.dailyLimitMinutes * 60 * 1000;
-  const remainingMs = Math.max(0, limitMs - usedMs);
-  const percentUsed = limitMs > 0 ? Math.min(100, (usedMs / limitMs) * 100) : 0;
-  const limitReached = usedMs >= limitMs;
-
-  return {
-    platform,
-    limitReached,
-    usedMs,
-    limitMs,
-    remainingMs,
-    percentUsed,
-  };
+  const state = await getTimeLimitsState();
+  return getExceededPlatforms(settings.timeLimits, state.usage);
 }
 
 /**
@@ -1025,36 +1104,28 @@ export async function checkTimeLimit(
 export async function resetTimeUsage(
   platform?: Platform
 ): Promise<TimeLimitsState> {
-  const state = await getTimeLimitsState();
-  const today = getTodayDateString();
-
-  let newUsage: readonly SiteTimeUsage[];
-
-  if (platform) {
-    // Reset only specific platform
-    newUsage = state.usage.filter((u) => u.platform !== platform);
-    logger.info('Time usage reset for platform', { platform });
-  } else {
-    // Reset all
-    newUsage = [];
-    logger.info('Time usage reset for all platforms');
-  }
-
-  const newState: TimeLimitsState = {
-    usage: newUsage,
-    lastResetDate: today,
-  };
-
-  await saveTimeLimitsState(newState);
-  return newState;
+  return serializeTimeWrites(async () => {
+    const state = await rolloverIfNeeded();
+    const tracked = platform !== undefined ? toTrackedPlatform(platform) : null;
+    const newState: TimeLimitsState = {
+      usage:
+        tracked !== null
+          ? state.usage.filter((u) => u.platform !== tracked)
+          : [],
+      lastResetDate: state.lastResetDate,
+    };
+    await saveTimeLimitsState(newState);
+    logger.info('Time usage reset', { platform: tracked ?? 'all' });
+    return newState;
+  });
 }
 
 /**
- * Handle time limits reset alarm (daily reset)
+ * Handle time limits reset alarm (daily reset at local midnight)
  */
 async function handleTimeLimitsReset(): Promise<void> {
-  logger.info('Daily time limits reset triggered');
-  await resetTimeUsage();
+  logger.info('Daily time limits rollover triggered');
+  await serializeTimeWrites(rolloverIfNeeded);
 
   // Reschedule for next day
   await setupTimeLimitsResetAlarm();
@@ -1064,39 +1135,33 @@ async function handleTimeLimitsReset(): Promise<void> {
  * Set up alarm for daily time limits reset at midnight
  */
 async function setupTimeLimitsResetAlarm(): Promise<void> {
-  // Clear any existing alarm
-  await browser.alarms.clear(ALARM_NAMES.TIME_LIMITS_RESET);
-
   // Calculate time until midnight
   const now = new Date();
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
   tomorrow.setHours(0, 0, 0, 0);
 
-  const msUntilMidnight = tomorrow.getTime() - now.getTime();
-
-  // Create alarm for midnight
+  // Absolute time, so a service-worker restart does not push it back.
   await browser.alarms.create(ALARM_NAMES.TIME_LIMITS_RESET, {
-    delayInMinutes: msUntilMidnight / 1000 / 60,
+    when: tomorrow.getTime() + 1000,
   });
 
   logger.debug('Time limits reset alarm scheduled', {
-    minutesUntilMidnight: Math.round(msUntilMidnight / 1000 / 60),
+    minutesUntilMidnight: Math.round(
+      (tomorrow.getTime() - now.getTime()) / 1000 / 60
+    ),
   });
 }
 
 /**
- * Check if time limits need reset (e.g., on browser startup after midnight)
+ * Roll over (archive + reset) if the stored day is stale, e.g. on browser
+ * startup after midnight.
  */
 async function checkTimeLimitsReset(): Promise<void> {
-  const state = await getTimeLimitsState();
-  const today = getTodayDateString();
-
-  if (state.lastResetDate !== today) {
-    logger.info('Detected stale time limits, resetting');
-    // Save yesterday's data to history before resetting
-    await saveToTimeTrackingHistory(state);
-    await resetTimeUsage();
+  try {
+    await serializeTimeWrites(rolloverIfNeeded);
+  } catch (error) {
+    logger.error('Failed to roll over time usage', { error });
   }
 }
 
@@ -1147,163 +1212,54 @@ export async function saveTimeTrackingState(
 }
 
 /**
- * Save today's time usage to history (called before daily reset)
+ * Archive a finished day into the history (only when time tracking/reports
+ * are on) and drop records older than the retention period.
  */
 async function saveToTimeTrackingHistory(
-  timeLimitsState: TimeLimitsState
+  finished: TimeLimitsState
 ): Promise<void> {
   const settings = await getSettings();
-
-  // Only save if time tracking is enabled
-  if (!settings.timeTracking.enabled) {
-    return;
-  }
-
-  // Only save if there's usage data to record
-  if (timeLimitsState.usage.length === 0) {
-    return;
-  }
-
   const state = await getTimeTrackingState();
 
-  // Create a daily record from the usage data
-  const byPlatform: Partial<Record<Platform, number>> = {};
-  let totalMs = 0;
+  const newHistory = settings.timeTracking.enabled
+    ? archiveDay(state.history, finished, settings.timeTracking.retentionDays)
+    : pruneHistory(state.history, settings.timeTracking.retentionDays);
 
-  for (const usage of timeLimitsState.usage) {
-    byPlatform[usage.platform] = usage.usedTodayMs;
-    totalMs += usage.usedTodayMs;
+  if (
+    newHistory.length === state.history.length &&
+    newHistory.every((r, i) => r === state.history[i])
+  ) {
+    return; // nothing changed
   }
 
-  const dailyRecord: DailyTimeRecord = {
-    date: timeLimitsState.lastResetDate,
-    byPlatform,
-    totalMs,
-  };
-
-  // Add to history, avoiding duplicates
-  const existingIndex = state.history.findIndex(
-    (r) => r.date === dailyRecord.date
-  );
-  let newHistory: DailyTimeRecord[];
-
-  if (existingIndex >= 0) {
-    // Update existing record (merge data)
-    const existing = state.history[existingIndex]!;
-    const mergedByPlatform: Partial<Record<Platform, number>> = {
-      ...existing.byPlatform,
-    };
-
-    for (const [platform, ms] of Object.entries(byPlatform)) {
-      const platformKey = platform as Platform;
-      mergedByPlatform[platformKey] =
-        (mergedByPlatform[platformKey] ?? 0) + (ms ?? 0);
-    }
-
-    const mergedRecord: DailyTimeRecord = {
-      date: dailyRecord.date,
-      byPlatform: mergedByPlatform,
-      totalMs: existing.totalMs + totalMs,
-    };
-
-    newHistory = [
-      ...state.history.slice(0, existingIndex),
-      mergedRecord,
-      ...state.history.slice(existingIndex + 1),
-    ];
-  } else {
-    newHistory = [...state.history, dailyRecord];
-  }
-
-  // Prune old records based on retention period
-  const retentionDays = settings.timeTracking.retentionDays;
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  const cutoffDateString = getLocalDateString(cutoffDate);
-
-  newHistory = newHistory.filter((record) => record.date >= cutoffDateString);
-
-  // Sort by date descending (most recent first)
-  newHistory.sort((a, b) => b.date.localeCompare(a.date));
-
-  const newState: TimeTrackingState = {
+  await saveTimeTrackingState({
     history: newHistory,
     lastUpdated: Date.now(),
-  };
-
-  await saveTimeTrackingState(newState);
+  });
   logger.info('Time tracking history updated', {
-    date: dailyRecord.date,
-    totalMs,
+    date: finished.lastResetDate,
+    records: newHistory.length,
   });
 }
 
 /**
  * Get time tracking history, optionally limited to a number of days
+ * (includes today's live totals)
  */
 export async function getTimeTrackingHistory(
   days?: number
 ): Promise<TimeTrackingState> {
   const settings = await getSettings();
+  const timeLimitsState = await getTimeLimitsState();
   const state = await getTimeTrackingState();
 
-  // Include today's data in the history view
-  const timeLimitsState = await getTimeLimitsState();
-  const today = getTodayDateString();
-
-  // Create today's record if there's usage
-  let historyWithToday = [...state.history];
-
-  if (timeLimitsState.usage.length > 0) {
-    const byPlatform: Partial<Record<Platform, number>> = {};
-    let totalMs = 0;
-
-    for (const usage of timeLimitsState.usage) {
-      byPlatform[usage.platform] = usage.usedTodayMs;
-      totalMs += usage.usedTodayMs;
-    }
-
-    const todayRecord: DailyTimeRecord = {
-      date: today,
-      byPlatform,
-      totalMs,
-    };
-
-    // Check if today already exists in history
-    const todayIndex = historyWithToday.findIndex((r) => r.date === today);
-    if (todayIndex >= 0) {
-      historyWithToday[todayIndex] = todayRecord;
-    } else {
-      historyWithToday = [todayRecord, ...historyWithToday];
-    }
-  }
-
-  // Filter by number of days if specified
-  if (days !== undefined && days > 0) {
-    const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - days);
-    const cutoffDateString = getLocalDateString(cutoffDate);
-
-    historyWithToday = historyWithToday.filter(
-      (record) => record.date >= cutoffDateString
-    );
-  }
-
-  // Apply retention limit
-  const retentionDays = settings.timeTracking.retentionDays;
-  const retentionCutoff = new Date();
-  retentionCutoff.setDate(retentionCutoff.getDate() - retentionDays);
-  const retentionCutoffString = getLocalDateString(retentionCutoff);
-
-  historyWithToday = historyWithToday.filter(
-    (record) => record.date >= retentionCutoffString
-  );
-
-  // Sort by date descending
-  historyWithToday.sort((a, b) => b.date.localeCompare(a.date));
-
   return {
-    history: historyWithToday,
+    history: historyWithToday(
+      state.history,
+      timeLimitsState,
+      settings.timeTracking.retentionDays,
+      days
+    ),
     lastUpdated: state.lastUpdated,
   };
 }

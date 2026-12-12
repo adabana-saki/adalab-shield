@@ -1,7 +1,7 @@
 {
   "name": "adalab-shield",
   "displayName": "adalab shield",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Site & short-form video blocker that guards your focus. Syncs with the adalab study pomodoro: block during focus, unblock during breaks.",
   "type": "module",
   "private": true,
