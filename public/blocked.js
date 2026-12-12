@@ -5,11 +5,59 @@
 (() => {
   const params = new URLSearchParams(location.search);
   const platform = params.get('p') || 'This site';
-  // Everything after "u=" is the original URL (it may contain & characters)
-  const rawSearch = location.search;
-  const uIndex = rawSearch.indexOf('u=');
-  const originalUrl =
-    uIndex >= 0 ? decodeURIComponent(rawSearch.slice(uIndex + 2)) : null;
+
+  // Everything after "&u=" is the original URL (it may contain & characters).
+  // This page is web-accessible, so any site can open it with an arbitrary
+  // ?u= value: never trust it blindly. Only http(s) URLs are accepted, and
+  // only if they match one of our own block rules (verified below).
+  const parseOriginalUrl = () => {
+    const rawSearch = location.search;
+    const uIndex = rawSearch.indexOf('&u=');
+    if (uIndex < 0) return null;
+    let raw = rawSearch.slice(uIndex + 3);
+    // DNR substitutes the URL verbatim; tolerate a percent-encoded form too.
+    if (!/^https?:\/\//i.test(raw)) {
+      try {
+        raw = decodeURIComponent(raw);
+      } catch {
+        return null;
+      }
+    }
+    try {
+      const url = new URL(raw);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+      return url.href;
+    } catch {
+      return null;
+    }
+  };
+  const candidateUrl = parseOriginalUrl();
+  // Set only once the candidate is confirmed to be a site we block.
+  let originalUrl = null;
+  const verifyOriginalUrl = async () => {
+    if (candidateUrl === null) return;
+    try {
+      const rules = await chrome.declarativeNetRequest.getDynamicRules();
+      const matches = rules.some((rule) => {
+        const filter = rule.condition && rule.condition.regexFilter;
+        if (
+          !rule.action ||
+          rule.action.type !== 'redirect' ||
+          typeof filter !== 'string'
+        ) {
+          return false;
+        }
+        try {
+          return new RegExp(filter).test(candidateUrl);
+        } catch {
+          return false;
+        }
+      });
+      if (matches) originalUrl = candidateUrl;
+    } catch {
+      // DNR unavailable: never auto-redirect
+    }
+  };
 
   const t = (key, fallback) => {
     try {
@@ -128,7 +176,9 @@
     }
   };
 
-  void refresh();
+  // Verify the return URL while our block rules are still in place (they are
+  // lifted when a break starts), then start polling.
+  void verifyOriginalUrl().then(() => refresh());
   setInterval(renderCountdown, 1000);
   setInterval(() => void refresh(), 2000);
 })();
