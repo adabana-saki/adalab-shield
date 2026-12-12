@@ -252,3 +252,31 @@ describe('time limit guard', () => {
     vi.useRealTimers();
   });
 });
+
+describe('block overlay media handling', () => {
+  it('pauses playing media and keeps it paused while the overlay is shown', async () => {
+    window.matchMedia = vi.fn(() => ({ matches: false })) as never;
+    const { showBlockPage } = await import('@/content/blockPage');
+    const video = document.createElement('video');
+    const pause = vi.fn();
+    Object.defineProperty(video, 'paused', {
+      value: false,
+      configurable: true,
+    });
+    Object.defineProperty(video, 'pause', { value: pause });
+    document.body.appendChild(video);
+
+    showBlockPage(DEFAULT_SETTINGS.blockPage, 'YouTube', 'media-test-overlay');
+    expect(pause).toHaveBeenCalledTimes(1);
+
+    // The player tries to resume while blocked: paused again
+    video.dispatchEvent(new Event('play'));
+    expect(pause).toHaveBeenCalledTimes(2);
+
+    // Overlay gone (e.g. bypass): playback is allowed, nothing auto-resumes
+    document.getElementById('media-test-overlay')!.remove();
+    video.dispatchEvent(new Event('play'));
+    expect(pause).toHaveBeenCalledTimes(2);
+    video.remove();
+  });
+});

@@ -135,7 +135,18 @@ function buildRule(
 /**
  * Recompute and apply dynamic blocking rules from the current state
  */
-export async function updateDnrRules(): Promise<void> {
+export function updateDnrRules(): Promise<void> {
+  // Serialized: concurrent recomputes (settings change + usage report +
+  // alarm) must not interleave getDynamicRules/updateDynamicRules, which
+  // could try to add the same rule id twice.
+  const run = dnrQueue.then(applyDnrRules, applyDnrRules);
+  dnrQueue = run.catch(() => undefined);
+  return run;
+}
+
+let dnrQueue: Promise<void> = Promise.resolve();
+
+async function applyDnrRules(): Promise<void> {
   const dnr = getDnr();
   if (!dnr) {
     return; // declarativeNetRequest unavailable on this browser

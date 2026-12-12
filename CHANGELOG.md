@@ -46,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Only active foreground time counts: the tab must be visible, its window focused, and the user active (recent input or playing media). Reports from several tabs are clamped to wall-clock time, so nothing is double counted.
-- Daily time limits are enforced: the open page shows the block page and new navigations are redirected to the network block page until the next day (bypass button, snooze, allowlist and turning blocking off still apply). Notifications at the warning threshold and when the limit is reached.
+- Daily time limits are enforced: the open page shows the block page and new navigations are redirected to the network block page until the next day (snooze, allowlist and turning blocking off still apply; the block page's bypass button only dismisses the in-page overlay for 5 minutes and does not lift the network-level redirect). Audio/video on the page is paused while any block overlay is shown. Notifications at the warning threshold and when the limit is reached.
 - Privacy policy: clarified that only active time is counted and that the 90-day default retention is adjustable (30/60/180 days).
 
 ## [0.2.1] - 2026-12-13

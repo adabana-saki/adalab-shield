@@ -458,6 +458,56 @@ async function attachAdalabContext(
   }
 }
 
+/** Overlay ids shown by showBlockPage (media stays paused while present). */
+const mediaBlockingOverlayIds = new Set<string>();
+let playGuardInstalled = false;
+
+function isMediaBlockingOverlayShown(): boolean {
+  for (const id of mediaBlockingOverlayIds) {
+    if (document.getElementById(id) !== null) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Pause every audio/video element on the page. */
+export function pauseAllMedia(root: ParentNode = document): void {
+  for (const media of Array.from(
+    root.querySelectorAll<HTMLMediaElement>('video, audio')
+  )) {
+    try {
+      if (!media.paused) {
+        media.pause();
+      }
+    } catch {
+      // ignore elements that refuse to pause
+    }
+  }
+}
+
+/**
+ * Keep media paused while a block overlay is shown: hiding the body does not
+ * stop audio, and players (YouTube, Twitch) may resume or autoplay. Playback
+ * is never resumed automatically once the overlay goes away.
+ */
+function installPlayGuard(): void {
+  if (playGuardInstalled) {
+    return;
+  }
+  playGuardInstalled = true;
+  document.addEventListener(
+    'play',
+    (event) => {
+      const target = event.target;
+      if (target instanceof HTMLMediaElement && isMediaBlockingOverlayShown()) {
+        target.pause();
+      }
+    },
+    true
+  );
+}
+
 /**
  * Show block page overlay
  */
@@ -478,6 +528,11 @@ export function showBlockPage(
   // Create and append overlay
   const overlay = createBlockPageOverlay(settings, platformName, overlayId);
   document.documentElement.appendChild(overlay);
+
+  // A hidden page can still play audio: stop it and keep it stopped.
+  mediaBlockingOverlayIds.add(overlayId);
+  installPlayGuard();
+  pauseAllMedia();
 }
 
 /**
